@@ -12,6 +12,7 @@ import sys
 import json
 import argparse
 from pathlib import Path
+from typing import Any, Dict
 from dotenv import load_dotenv
 
 # Load local environment variables if present
@@ -21,12 +22,40 @@ load_dotenv()
 DEFAULT_DATA_YAML = Path("data.yaml")
 DEFAULT_EPOCHS = 50
 DEFAULT_IMAGE_SIZE = 640
-BASE_MODEL = "yolo11n.pt"
+BASE_MODEL = "yolo11s.pt"   # Small model – better accuracy than nano for real-world defects
 OUTPUT_DIR = Path("runs/detect/train")
 WEIGHTS_PATH = OUTPUT_DIR / "weights" / "best.pt"
 BENCHMARK_REPORT_PATH = OUTPUT_DIR / "test_benchmark_report.json"
 
 CLASSES = ['Seepage', 'cracks', 'exposed_rebar', 'honeycomb_surface', 'rust', 'spalling']
+
+
+class _SequentialPool:
+    """Windows-safe replacement for Ultralytics' label-scan pool.
+
+    Some restricted Windows environments deny the named pipes created by
+    multiprocessing.ThreadPool. Label verification is I/O-bound but small
+    enough to run sequentially during cache creation and keeps training usable.
+    """
+
+    def __init__(self, *_args, **_kwargs):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def imap(self, func, iterable):
+        return map(func, iterable)
+
+
+def configure_windows_safe_ultralytics():
+    """Avoid multiprocessing pipe failures while scanning YOLO labels."""
+    import ultralytics.data.dataset as dataset_module
+
+    dataset_module.ThreadPool = _SequentialPool
 
 
 def print_banner():
@@ -35,8 +64,8 @@ def print_banner():
        AGENTIC AI FLYOVER MAINTENANCE - VISION TRAINING PIPELINE       
 ========================================================================
    Dataset: GYU-DET (6 Concrete Defect Classes)
-   Splits:  TRAIN (5,433 imgs) | VALID (1,136 imgs) | TEST (1,142 imgs)
-   Architecture: Ultralytics YOLOv11 (Nano - yolo11n.pt)
+   Splits:  TRAIN (1,125 imgs) | VALID (540 imgs) | TEST (540 imgs)
+   Architecture: Ultralytics YOLOv11 (Small - yolo11s.pt)
    Target Output: runs/detect/train/weights/best.pt
 ========================================================================
 """
@@ -106,6 +135,7 @@ def evaluate_on_test_split(model, data_yaml_path: str) -> Dict[str, Any]:
     Intelligently evaluates the trained model on the untouched 1,142 TEST images.
     Extracts overall and per-defect-class precision, recall, and mAP metrics.
     """
+    configure_windows_safe_ultralytics()
     print("\n" + "=" * 72)
     print("[*] EXECUTING TEST SET BENCHMARK EVALUATION (split='test')...")
     print("    Evaluating on 1,142 unseen bridge defect images...")
@@ -117,6 +147,7 @@ def evaluate_on_test_split(model, data_yaml_path: str) -> Dict[str, Any]:
         project="runs/detect",
         name="test_eval",
         exist_ok=True,
+        workers=0,
         verbose=True,
     )
 
@@ -172,10 +203,12 @@ def train_yolo11(
     imgsz: int = DEFAULT_IMAGE_SIZE,
     batch_size: int = 16,
     device: str = "",
+    fraction: float = 1.0,
 ):
     """
     Fine-tune YOLOv11 model using the local dataset splits.
     """
+    configure_windows_safe_ultralytics()
     from ultralytics import YOLO
     import torch
 
@@ -210,7 +243,22 @@ def train_yolo11(
         name="train",
         exist_ok=True,
         verbose=True,
-        workers=0,  # Safe for Windows multi-processing
+        workers=0,          # Safe for Windows multi-processing
+        fraction=fraction,
+        # ── Augmentation hyperparameters for real-world bridge imagery ──
+        mosaic=1.0,         # Mosaic augmentation probability
+        flipud=0.5,         # Vertical flip probability
+        fliplr=0.5,         # Horizontal flip probability
+        degrees=10,         # Random rotation degrees
+        translate=0.1,      # Translate fraction
+        scale=0.5,          # Scale jitter range
+        hsv_h=0.015,        # Hue jitter
+        hsv_s=0.7,          # Saturation jitter
+        hsv_v=0.4,          # Value/brightness jitter
+        # ── LR schedule & early stopping ──────────────────────────────
+        cos_lr=True,        # Cosine learning rate schedule
+        warmup_epochs=3,    # Warmup epochs before cosine decay starts
+        patience=15,        # Early stopping patience
     )
 
     if WEIGHTS_PATH.exists():
@@ -239,6 +287,7 @@ def main():
     parser.add_argument("--imgsz", type=int, default=DEFAULT_IMAGE_SIZE, help="Image resolution size")
     parser.add_argument("--batch", type=int, default=8, help="Batch size")
     parser.add_argument("--device", type=str, default="", help="Device: '0', 'cpu', etc.")
+    parser.add_argument("--fraction", type=float, default=1.0, help="Fraction of the training split to use (0.1 is useful for CPU smoke training)")
     parser.add_argument("--quick", action="store_true", help="Run a quick 1-epoch test")
     parser.add_argument("--evaluate-only", action="store_true", help="Evaluate existing weights on test split only")
     args = parser.parse_args()
@@ -260,6 +309,7 @@ def main():
         imgsz=args.imgsz,
         batch_size=args.batch,
         device=args.device,
+        fraction=args.fraction,
     )
 
 

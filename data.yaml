@@ -1,14 +1,7 @@
-path: c:/Users/PRANAY/Desktop/major project
+path: .
 train: train/images
 val: valid/images
 test: test/images
 
 nc: 6
 names: ['Seepage', 'cracks', 'exposed_rebar', 'honeycomb_surface', 'rust', 'spalling']
-
-roboflow:
-  workspace: van-dqben
-  project: bridge-defect-yolo-gyu-det-2htkd-s9ue4-iaiai
-  version: 1
-  license: CC BY 4.0
-  url: https://universe.roboflow.com/van-dqben/bridge-defect-yolo-gyu-det-2htkd-s9ue4-iaiai/dataset/1
