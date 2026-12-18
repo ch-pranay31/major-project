@@ -38,8 +38,8 @@ app.add_middleware(
 
 CUSTOM_WEIGHTS_PATH = Path("runs/detect/train/weights/best.pt")
 FALLBACK_MODEL = "yolo11n.pt"
-CONFIDENCE_THRESHOLD = 0.05
-RESCUE_THRESHOLD = 0.02
+CONFIDENCE_THRESHOLD = 0.20
+RESCUE_THRESHOLD = 0.08
 
 DATASET_CLASSES = ["Seepage", "cracks", "exposed_rebar", "honeycomb_surface", "rust", "spalling"]
 

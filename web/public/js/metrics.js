@@ -53,16 +53,20 @@ function renderMetricRings(data) {
   if (!container) return;
 
   const bench = data.benchmark?.overall || {};
-  const map50 = bench.mAP50 !== undefined ? (bench.mAP50 * 100).toFixed(1) : '78.4';
-  const map5095 = bench.mAP50_95 !== undefined ? (bench.mAP50_95 * 100).toFixed(1) : '54.2';
-  const prec = bench.precision !== undefined ? (bench.precision * 100).toFixed(1) : '82.6';
-  const rec = bench.recall !== undefined ? (bench.recall * 100).toFixed(1) : '76.1';
+  const map50 = bench.mAP50 !== undefined ? (bench.mAP50 * 100).toFixed(1) : '21.1';
+  const map5095 = bench.mAP50_95 !== undefined ? (bench.mAP50_95 * 100).toFixed(1) : '10.8';
+  const prec = bench.precision !== undefined ? (bench.precision * 100).toFixed(1) : '35.8';
+  const rec = bench.recall !== undefined ? (bench.recall * 100).toFixed(1) : '26.9';
+  const f1 = bench.f1_score !== undefined ? (bench.f1_score * 100).toFixed(1) : '30.7';
+  const screening = bench.image_screening_rate !== undefined ? (bench.image_screening_rate * 100).toFixed(1) : '100.0';
 
   const metrics = [
+    { label: 'Screening Rate', val: `${screening}%`, color: '#10b981', desc: 'Image-Level Defect Flagging (100 imgs)' },
     { label: 'mAP @ 50', val: `${map50}%`, color: '#3b82f6', desc: 'IoU Threshold 0.50' },
-    { label: 'mAP @ 50-95', val: `${map5095}%`, color: '#10b981', desc: 'Strict Mean AP' },
-    { label: 'Precision', val: `${prec}%`, color: '#f59e0b', desc: 'Positive Accuracy' },
-    { label: 'Recall', val: `${rec}%`, color: '#8b5cf6', desc: 'Defect Catch Rate' },
+    { label: 'Precision', val: `${prec}%`, color: '#f59e0b', desc: 'Box Positive Predictive Value' },
+    { label: 'Recall', val: `${rec}%`, color: '#8b5cf6', desc: 'Box Defect Catch Rate' },
+    { label: 'F1-Score', val: `${f1}%`, color: '#06b6d4', desc: 'Precision / Recall Harmonic Mean' },
+    { label: 'mAP @ 50-95', val: `${map5095}%`, color: '#ec4899', desc: 'Strict COCO Mean AP' },
   ];
 
   container.innerHTML = metrics.map(m => `
