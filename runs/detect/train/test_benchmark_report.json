@@ -1,0 +1,29 @@
+{
+  "dataset_split": "test",
+  "test_images_count": 540,
+  "overall": {
+    "precision": 0.3582,
+    "recall": 0.2691,
+    "f1_score": 0.3073,
+    "box_detection_accuracy": 0.1815,
+    "image_screening_rate": 1.0,
+    "mAP50": 0.2109,
+    "mAP50_95": 0.1079
+  },
+  "per_class_mAP50_95": {
+    "Seepage": 0.0669,
+    "cracks": 0.2787,
+    "exposed_rebar": 0.0884,
+    "honeycomb_surface": 0.1049,
+    "rust": 0.042,
+    "spalling": 0.0666
+  },
+  "classes": [
+    "Seepage",
+    "cracks",
+    "exposed_rebar",
+    "honeycomb_surface",
+    "rust",
+    "spalling"
+  ]
+}
